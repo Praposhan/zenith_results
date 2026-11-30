@@ -358,6 +358,21 @@ let hasSubmitted = false;
 const URL_PARAMS = new URLSearchParams(location.search);
 const EVENT_TAG = (URL_PARAMS.get('event') || '').trim().slice(0, 40);
 const EVENT_MODE = EVENT_TAG.length > 0;
+// Traffic source for attribution: the link's utm tag (saved earlier in the visit, or on this page), else the referring site
+const SRC_TAG = (function () {
+  try {
+    const s = (URL_PARAMS.get('utm_source') || '').trim();
+    if (s) {
+      const tag = [s, URL_PARAMS.get('utm_medium') || '', URL_PARAMS.get('utm_campaign') || ''].map(x => x.trim().slice(0, 40)).join('/');
+      sessionStorage.setItem('praposhan_src', tag);
+      return tag;
+    }
+    const saved = sessionStorage.getItem('praposhan_src');
+    if (saved) return saved;
+    if (document.referrer) { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) return 'ref:' + h.slice(0, 40); }
+  } catch (e) {}
+  return '';
+})();
 function resetForNextPerson() {
   try { localStorage.removeItem('zenith_progress'); } catch (e) {}
   location.replace(location.pathname + location.search);
@@ -424,7 +439,7 @@ function submitToSheet(r) {
     work: WORK_OPTIONS[answers.workIdx] || '',
     wearable: WEARABLE_OPTIONS[answers.wearableIdx] || '',
     responses: readableResponses(),
-    source: EVENT_MODE ? ('event: ' + EVENT_TAG) : 'web'
+    source: (EVENT_MODE ? ('event: ' + EVENT_TAG) : 'web') + (SRC_TAG ? ' | ' + SRC_TAG : '')
   };
   fetch(APPS_SCRIPT_URL, {
     method: 'POST',

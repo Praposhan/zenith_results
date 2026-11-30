@@ -1,4 +1,11 @@
 // PRAPOSHAN site behaviour: market (India/US), mobile menu, reveal on scroll, simple sign-up forms.
+// Traffic-source tag: utm_source/medium/campaign from the link, kept for the visit so it survives page-to-page navigation
+(function () {
+  try {
+    var p = new URLSearchParams(location.search), s = (p.get('utm_source') || '').trim();
+    if (s) sessionStorage.setItem('praposhan_src', [s, p.get('utm_medium') || '', p.get('utm_campaign') || ''].map(function (x) { return x.trim().slice(0, 40); }).join('/'));
+  } catch (e) {}
+})();
 (function () {
   var root = document.documentElement;
   function detectMarket() {
